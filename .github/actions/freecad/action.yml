@@ -1,0 +1,34 @@
+# The FreeCAD of the validated version on the runner: the official AppImage, checked against its SHA-256, unpacked, with the two commands the tools use.
+# Its Python is 3.11 while model/freecad-version.toml was measured with 3.12 (the canary warns).
+name: FreeCAD
+description: Downloads FreeCAD 1.1.4 and exports FREECAD_CMD and FREECAD_GUI
+
+runs:
+  using: composite
+  steps:
+    - name: Cache the FreeCAD AppImage
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/freecad.AppImage
+        key: freecad-f6dc6ba676e5ac96a565ebc8d657232f94c6158e85b4352141bd1a46f6b43434
+    - name: Get FreeCAD, its fonts, and check it
+      shell: bash
+      env:
+        FREECAD_URL: https://github.com/FreeCAD/FreeCAD/releases/download/1.1.4/FreeCAD_1.1.4-Linux-x86_64-py311.AppImage
+        FREECAD_SHA256: f6dc6ba676e5ac96a565ebc8d657232f94c6158e85b4352141bd1a46f6b43434
+      run: |
+        sudo apt-get install -y --no-install-recommends fonts-dejavu-core ninja-build > /dev/null
+        cd "$RUNNER_TEMP"
+        test -f freecad.AppImage || curl -sSfL -o freecad.AppImage "$FREECAD_URL"
+        echo "$FREECAD_SHA256  freecad.AppImage" | sha256sum -c -
+        chmod +x freecad.AppImage
+        ./freecad.AppImage --appimage-extract > /dev/null
+        here="$RUNNER_TEMP/squashfs-root"
+        for pair in "freecad.cmd:freecadcmd" "freecad:freecad"; do
+          printf '#!/bin/sh\nexport PREFIX=%s/usr PYTHONHOME=%s/usr LD_LIBRARY_PATH=%s/usr/lib QT_QPA_PLATFORM=offscreen\nexec %s/usr/bin/%s "$@"\n' \
+            "$here" "$here" "$here" "$here" "${pair#*:}" > "${pair%:*}"
+          chmod +x "${pair%:*}"
+        done
+        ./freecad.cmd --version
+        echo "FREECAD_CMD=$RUNNER_TEMP/freecad.cmd" >> "$GITHUB_ENV"
+        echo "FREECAD_GUI=$RUNNER_TEMP/freecad" >> "$GITHUB_ENV"

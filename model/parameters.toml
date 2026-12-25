@@ -1,0 +1,183 @@
+# PET Bottle Cutter -- driving dimensions. The only place where they are written (REQ-BottleCutter-F-Build-0001).
+# Millimetres and degrees unless the comment says otherwise. Status of each value: [stated] by the maintainer,
+# [kept] from the previous design, [assumed] by the assistant (to be confirmed), [TBC] to be measured.
+#
+# Frame: X runs along the line of the two roller axes, the central roller at X = 0, the other at X = rollers.axis_distance.
+# Y is horizontal across it; the blade lies on the negative-Y side, its edge towards +Y. Z = 0 is the BOTTOM OF THE STRIP: the top of
+# the base under the rollers and the faces of the coins. The slot between the rollers is at X = axis_distance / 2.
+
+[variant]
+name = "standalone"             # "standalone" or "inline" (REQ-BottleCutter-F-Variants): they differ by the base thickness only
+
+[rollers]
+diameter = 36.0                 # [kept] spacers, tops and knobs
+axis_distance = 38.0            # [kept] centre to centre; the slot is axis_distance - diameter wide (2.0)
+pin_offset_y = 10.0             # [kept] locking pin (M6 bolt) at +Y from each axis
+
+[strip]
+width = 8.0                     # [stated] the 8 mm spacer is the one made; the width the Petamentor takes is 8-9 mm (REQ-BottleCutter-F-Function-0002)
+height_offset = 0.0             # [TBC] spacer height = width + offset; measure on the bench (REQ-BottleCutter-F-Function-0007)
+
+[blade]
+width = 8.9                     # [measured] the utility blade of the maintainer (2026-11-01), nominally 9 mm
+thickness = 0.46                # [measured] (2026-11-01; it was assumed 0.5)
+recess_depth = 0.3              # [kept] empirical: gap between the seat and the underside of the top
+edge_y = 4.0                    # [kept] the cutting edge is at Y = -edge_y; the seat extends towards -Y
+bevel_length = 1.5              # [measured] length of the bevel across the blade (2026-11-01); the angle follows from it and the thickness: atan(0.46 / 1.5) = 17.0 degrees
+bevel_side = "upper"            # [assumed] "upper" (towards the tops), "lower" (towards the spacers) or "none": which face of the blade is ground; to confirm on the bench
+
+[top]
+height = 8.0                    # [kept]
+pin_head_pocket_depth = 4.7     # [stated] head 4.4 mm with the marking (measured) plus 0.3 mm of play, as for the nuts
+
+[knob]
+grip_height = 10.0              # [kept]
+base_height = 2.0               # [kept]
+nut_pocket_depth = 5.2          # [stated] nut 4.9 mm (measured) plus 0.3 mm of play, as in the base
+
+[hardware]
+m6_diameter = 6.0
+m6_hole_clearance = 0.1         # [stated] added to the diameter of EVERY hole an M6 screw goes through (axes, locking pins, stop disc): one value everywhere, to absorb the uncertainty of the printing; the screw is 6.0 mm
+m6_hex_tolerance = 0.2          # [stated] added to the across-flats size of EVERY hexagonal pocket (nuts and heads: knob, base, top): one value everywhere (it was 0.15 / 0.4 / 0.4)
+m6_hex_key = 9.9                # [measured] across flats of the nut and of the head (2026-11-01); across the chamfered corners 11.2 mm
+m6_head_height = 4.4            # [measured] M6 hex head: 4.1 mm, 4.4 mm with the marking (8.8); the larger is used
+m6_nut_height = 4.9             # [measured] M6 nut alone (2026-11-01)
+m6_standard_lengths = [10, 12, 16, 20, 25, 30, 35, 40, 45, 50]   # [assumed] usual lengths of M6 hex bolts, for the pin-length check; confirm with the stock
+m4_shank = 4.0                  # countersunk screws fixing the base to the board
+m4_head = 7.9                   # [measured] widest diameter of the head of the wood screw (2026-11-01); the thread is 4 mm
+m4_hole_clearance = 0.1         # [stated] added to the 4 mm thread of a wood screw in the passage through the ears of the base and through the riser (2026-11-11; the base printed first had 4.0)
+m4_head_clearance = 0.3         # [stated] added to the diameter of the head (7.9 mm) at the top of the countersink of the ears: the cone of the first print was too small; 0.3 mm proposed by the assistant and accepted by the maintainer (2026-11-11); to check on a print
+m4_head_angle = 90.0            # [assumed] close to 90 degrees by eye, not measured: the included angle of the head; the depth of the cone is (head - shank) / 2 / tan(angle / 2), 2 mm here
+
+[base]
+thickness_standalone = 10.0     # [kept] underside at Z = -thickness
+thickness_inline = 10.0         # [TBC] must equal the extruder height of the Petamentor v2 (REQ-BottleCutter-F-Variants-0004)
+plateau_top_z = -3.0            # [stated] top of the ears of the fixing screws (the lugs, the lowest level): Z = -3, so ears 7 mm thick (2026-11-11, bigger cones; it was Z = -5, 5 mm); the rest of the base has one outline from the underside to Z = 0 (DET-Base-0007)
+coin = "eur_5c"                # [stated] the coin of the base: a key of [coins.*] below (its dimensions and the text engraved in its recess)
+coin_clearance = 0.2            # [kept] added to the diameter of the coin to make its recess
+coin_depth = 1.7                # [kept] recess depth
+coin_gap = 0.0                  # [stated] gap between the two coin recesses, centred on the slot (X = axis_distance / 2): 0 = tangent
+nut_pocket_depth = 5.2          # [stated] hex pocket under the base for nuts and bolt heads: nut 4.9 mm, head 4.4 mm (measured), so 0.3 mm of play over the nut
+pin_hole_depth = 8.5            # depth of the pin holes when they are NOT through (details.base.pin_holes_through = false)
+pin_end_margin = 1.0            # [assumed] the shank of a pin ends this far above the underside (for the picture and the length check)
+
+# The coins that the base can take: choose one with base.coin. The label is engraved at the centre of each recess (DET-Base-0010). To make the base for
+# another coin (US cent, ...), add a table here and select it; every dimension that depends on the coin is read from it.
+[coins.eur_5c]
+label = "0.05€"             # [stated] text engraved at the centre of the recess
+diameter = 21.25                # [measured] mm
+thickness = 1.67                # [kept] mm
+
+# The riser: a plate with the outline of the base that goes under it (REQ-BottleCutter-F-Variants-0008).
+[riser]
+height = 10.0                   # [stated] mm; 0 = no riser
+height_min = 2.0                # [stated] the least that prints reasonably (2026-11-11): a height between 0 and this is an error
+
+[stop_disc]
+diameter = 30.0                 # [TBC] must be wider than the inner diameter of the neck (to measure)
+thickness = 4.0
+height = 80.0                   # [TBC] H_stop: height of its upper face above Z = 0
+
+[assembly]
+rod_length = 300.0              # [stated]
+show_bottle = true              # a thin wall to see the bottle in the slot (illustration only)
+bottle_diameter = 80.0          # [illustration] NOT a driving dimension (REQ-BottleCutter-F-Function-0003)
+bottle_wall = 0.3              # [illustration] thickness of the wall and of the strip drawn
+bottle_height = 120.0          # [illustration] height of the cylinder drawn above its helical lower end
+cut_gap = 0.35                 # [illustration] arc (mm) left open where the helical wall starts and ends: the cut, so that the solid is valid
+strip_length = 50.0            # [illustration] how much of the strip is drawn, from the blade (mm)
+
+[printer]
+bed_x = 250.0                   # [assumed] Prusa MK3S, to confirm (REQ-BottleCutter-F-Fabrication-0002)
+bed_y = 210.0
+bed_z = 210.0
+nozzle = 0.4                   # [stated] nozzle diameter (mm): an engraved stroke thinner than this is not printed
+layer_height = 0.15            # [stated] one printed layer (mm): the recess of the blade is a whole number of layers (0.3 = two)
+
+[release]
+spacer_first = 4.0              # [TBC] range of widths exported with --all-spacers
+spacer_last = 9.0
+spacer_step = 0.5
+stl_linear_deflection = 0.02    # [assumed] mm, how far the facets of the STL may be from the solid (the volume then differs by less than 0.1 %)
+stl_angular_deflection = 0.3    # [assumed] rad, the angle between neighbouring facets on a curve
+
+[checks]
+bottle_diameters = [70.0, 80.0, 100.0]   # [stated] range of REQ-BottleCutter-F-Function-0003, used to check the wall against the tops
+coin_min_quadrant = 30.0                # [stated] R1: degrees of support in EACH quadrant of a coin recess (REQ-BottleCutter-F-Material-0006)
+coin_min_projection = 0.30              # [stated] R2: along +Y and along -Y the support must hold this fraction of the coin's diameter, projected on X
+coin_support_wall = 1.0                 # [stated] a support is a wall of at least this thickness (mm): a thinner one breaks
+min_wall_clearance = 0.3                 # [assumed] smallest accepted distance between the remaining bottle wall and a top
+min_pocket_play = 0.2                 # [assumed] a hexagonal pocket must be deeper than the nut or the head it takes by at least this much (mm)
+min_engraving_wall = 0.8             # [assumed] material left between an engraving on the upper face of a top and the pin pocket or another engraving, mm (two lines of the nozzle)
+min_screw_in_wood = 15.0              # [assumed] least length of a fixing screw that goes into the wood (mm), to give the length the screws must have
+min_blade_squeeze = 0.1               # [assumed] least pinch of the blade between the spacer and the top, mm (blade thickness - recess): less and the clamping is not reliable (0.46 - 0.45 = 0.01 was judged too little)
+stl_volume_tolerance = 0.3              # [measured] % between the volume of an exported STL read back and the volume of the solid (the mesh is a polyhedron: a curved part is a little smaller): 0.075 % at the worst on the parts at a deflection of 0.02 mm, so 4 times that
+min_ear_floor = 2.0                   # [assumed] material left under the countersink of an ear, mm (13 layers of 0.15): a thinner floor tears out under the screw
+symmetry_tolerance = 50.0                # [assumed] mm3 of the base that may differ from its mirror image or its half-turn before a WARN (0.15 %)
+
+# Details (REQ register requirements/details/): local features, each traced and justified in requirements/details/DET-<Part>.md.
+# A parameter here without an entry there (or the reverse) is an error: tools/check_details.py.
+
+[details.base]
+mark_enabled = true             # [stated] the maker text engraved on the outer arcs of the base (DET-Base-0009)
+mark_front = ["PET", "Bottle", "Cutter"]   # [stated] three pieces on the front (-Y, the strip side), one per stretch of wall between the corners (the arc of the recess of the coin is under the middle one)
+mark_back = ["©2026", "Ernst", "Technik"]   # [stated] the same on the back (+Y); "v1" does not fit and is left out (2026-11-11)
+mark_font = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"   # [assumed] bold: the strokes of a small text must be as wide as the nozzle
+mark_size = 2.6                 # [assumed] cap height (mm), bold, the largest tried: it goes down by 0.1 until every piece fits its stretch of wall (the stem is 0.62 mm at 2.6)
+mark_size_min = 2.0             # [assumed] smallest cap height accepted (mm): below it the build stops (the stem is 0.48 mm, a nozzle is 0.4)
+mark_margin = 1.0               # [assumed] the text stays this far from the underside of the base and from the top of the low ring round the coins (mm)
+mark_overhang = 4.5             # [assumed] the text runs from this far outside the axis of one roller to this far outside the other (mm), to stay clear of the lugs
+coin_label_enabled = true       # [stated] the label of the coin engraved at the centre of each recess (DET-Base-0010)
+coin_label_size = 4.0           # [assumed] cap height of the label (mm); it shrinks if the recess is too small for it
+coin_label_margin = 3.0         # [assumed] the label stays this far from the wall of the recess (mm)
+pedestal_margin = 0.0           # [assumed] the pedestal (Z = -5 .. 0) is the outline of the spacers, this much larger (0: the same outline)
+coin_ring = "force"             # [stated] "force": a low ring all round each coin, always; "auto": only if R1 or R2 fail without it (DET-Base-0008)
+coin_ring_width = 1.0           # [stated] width of the low ring (mm), beyond the recess
+coin_ring_height_ratio = 0.5    # [stated] height of the low ring, as a fraction of the thickness of the coin, from the floor of the recess: the coin is held all round on half its height
+coin_wall = 0.0                 # [stated] the pedestal round a coin: 0 = tangent, the pedestal goes no further than the coin where it does not carry a spacer
+pin_holes_through = true       # [stated] the pin holes go through the whole base: the pins may be as long as the base is thick (DET-Base-0005)
+pin_holes_both_sides = true     # [stated] pin holes at +Y and -Y of each axis, so that the base is not tied to one side (DET-Base-0006)
+ear_radius = 7.5                # [assumed]
+ear_angle = 40.0                # [assumed] angle off the outward axis (-X for the central roller, +X for the other) of the ears' centres, +/-
+ear_fillet = 2.0                # [stated] radius of the tangent fillets of the ears: on the vertical edges where a lug meets the outline, and on the horizontal edges along it and along the top of the lug (0 = none)
+ear_reach = 8.0                 # [assumed] the centre of an ear is this far beyond the outline of the roller (a lug joins it to the base)
+
+[details.spacer]
+label_enabled = true
+label_size_max = 4.0            # engraved text height, shrinks with the spacer: size = min(label_size_max, label_size_ratio * height)
+label_size_ratio = 0.5
+ramp_enabled = true            # [stated] beyond the blade the top of the spacer is lowered: a step, then a ramp under the edge of the bottle (DET-Spacer-0003)
+ramp_bottle_diameter = 70.0     # [stated] reference: the smallest bottle (the edge of a smaller bottle goes down faster); a larger one clears the ramp even more
+ramp_margin = 0.15              # [stated] vertical clearance under the edge of the bottle, mm: one layer (0.15 mm), the resolution of the printing
+ramp_common = true              # [stated] true: one ramp, sized for the widest spacer (ramp_widest), for every width; false: sized for each spacer's own height
+ramp_widest = 9.0               # [stated] the widest strip (mm), for ramp_common
+blade_pocket = true             # [stated] the blade has a pocket of its width (a lip of the height of the recess at its rear edge, under the tops), not a seat that goes on to the front face (DET-Spacer-0004)
+blade_pocket_clearance = 0.2    # [assumed] play of the pocket on the blade width (the nominal 9 mm varies), mm, added at the rear edge
+label_outer_enabled = true       # [stated] the letter (L or R) and the width engraved on the outer flank of the spacer, away from the slot (DET-Spacer-0005); not on +Y, where the pin holes are
+label_decimal = "."             # [stated] decimal separator of the engraved width ("8.0", as the maintainer wrote it); "," gives "8,0" but its tail goes below the baseline and costs height on the narrow spacers
+label_size_min = 1.2            # [assumed] smallest text size that is legible (0.4 mm nozzle); a smaller one is an error, not a silent omission
+label_margin = 0.9              # [assumed] the text stays this far from the edges of the face (the XZ face of the square quarter)
+
+[details.text]
+depth = 0.8                     # [stated] depth of every engraved text, to be sure of the rendering once printed (DET-Text-0001)
+font = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"   # [kept] the font of every engraved text (DET-Text-0002)
+
+[details.top]
+mark_enabled = true             # [stated] 'L' (left) or 'R' (right) engraved on the edge of the top, on the -Y side (DET-Top-0003)
+mark_size = 4.0                 # [assumed] text size
+mark_margin = 1.0               # [assumed] the letter stays this far from the top and bottom faces of the top
+arrow_enabled = true            # [stated] an arrow engraved on the upper face, along an arc, that shows the direction of the strip (DET-Top-0004)
+arrow_angle = 60.0              # [stated] angle covered by the arrow (degrees), centred on the side of the slot
+arrow_inset = 0.3333            # [stated] the arrow is this fraction of the radius in from the outer edge (1/3): its radius is (1 - arrow_inset) x the radius of the top
+arrow_width = 1.2               # [assumed] width of the band of the arrow (3 lines of the 0.4 mm nozzle)
+arrow_head_length = 3.0         # [assumed] length of the head, along the arc
+arrow_head_width = 3.6          # [assumed] width of the head, across the arc
+mark_top_enabled = true         # [stated] the L or R also engraved on the upper face, on the outer side (DET-Top-0005); not on +Y, where the pin holes are
+mark_top_angle = 0.0            # [stated] where the letter stands on the upper face: this many degrees from the outward axis (away from the slot), towards +Y, at the radius of the arrow; 0 = on the axis of the rollers, outside
+blend_end_y = 11.0             # [stated] option 2 (2026-11-01): the straight face is taken back to the circle by a smooth curve, tangent at both ends, that rejoins it at Y = -11 mm; 0 = abrupt end as before
+blend_tension = 0.5            # [assumed] handle of the curve at the end of the face, as a fraction of a third of its chord: below 1 the curve turns sooner and bulges less towards the bottle wall (0.5 keeps 0.313 mm to the 70 mm wall, 1.0 only 0.282, under the 0.3 required)
+straight_len = 6.0              # [assumed] length of the straight face towards the slot, then it joins the circle (DN-001 section 4.1)
+
+[details.knob]
+lobes = 6                       # [kept]
+top_fillet = 2.0                # [stated] radius of the tangent fillet round the top of the grip, in the XY plane (0 = none); smaller than the radius of the arcs of the lobes

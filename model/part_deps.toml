@@ -1,0 +1,43 @@
+# For each printed part: the pieces of model/parameters.toml it READS (a piece is a section; `details.*` are split in two names) and the code files that build it.
+# CMake builds one target per part from this (tools/parts_cmake.py), so that a change rebuilds only the parts it concerns. The build of a part FAILS if it reads a piece that
+# is not declared here (model/fc_part.py records what it reads): a missing entry cannot go unnoticed. To update an entry, build the part and read "pieces" in its report
+# (build/parts/<Part>.json), or run tools/build_part.py --all.
+
+[common]
+code = ["lib/cadlib/*.py", "model/layout.py", "model/build_model.py", "model/fc_part.py", "model/freecad-version.toml", "tools/build_part.py"]
+
+[part.Base]
+pieces = ["base", "blade", "checks", "coins", "details.base", "details.spacer", "details.text", "hardware", "knob", "printer", "release", "rollers", "strip", "top", "variant"]
+code = ["model/parts/base.py", "model/parts/roller.py", "model/measure.py", "model/plan.py"]
+
+[part.Knob_C]
+pieces = ["base", "blade", "checks", "coins", "details.knob", "hardware", "knob", "printer", "release", "rollers", "strip", "top", "variant"]
+code = ["model/parts/knob.py"]
+
+[part.Knob_O]
+pieces = ["base", "blade", "checks", "coins", "details.knob", "hardware", "knob", "printer", "release", "rollers", "strip", "top", "variant"]
+code = ["model/parts/knob.py"]
+
+[part.Riser]
+pieces = ["base", "blade", "checks", "coins", "details.base", "hardware", "knob", "printer", "release", "riser", "rollers", "strip", "top", "variant"]
+code = ["model/parts/riser.py", "model/parts/base.py", "model/parts/roller.py", "model/measure.py", "model/plan.py"]
+
+[part.Spacer_C]
+pieces = ["base", "blade", "checks", "coins", "details.spacer", "details.text", "details.top", "hardware", "knob", "printer", "release", "rollers", "strip", "top", "variant"]
+code = ["model/parts/spacer.py", "model/parts/roller.py", "model/parts/top.py"]
+
+[part.Spacer_O]
+pieces = ["base", "blade", "checks", "coins", "details.spacer", "details.text", "details.top", "hardware", "knob", "printer", "release", "rollers", "strip", "top", "variant"]
+code = ["model/parts/spacer.py", "model/parts/roller.py", "model/parts/top.py"]
+
+[part.StopDisc]
+pieces = ["base", "blade", "checks", "coins", "hardware", "knob", "printer", "release", "rollers", "stop_disc", "strip", "top", "variant"]
+code = ["model/parts/stop_disc.py"]
+
+[part.Top_C]
+pieces = ["base", "blade", "checks", "coins", "details.text", "details.top", "hardware", "knob", "printer", "release", "rollers", "strip", "top", "variant"]
+code = ["model/parts/top.py", "model/parts/roller.py"]
+
+[part.Top_O]
+pieces = ["base", "blade", "checks", "coins", "details.text", "details.top", "hardware", "knob", "printer", "release", "rollers", "strip", "top", "variant"]
+code = ["model/parts/top.py", "model/parts/roller.py"]

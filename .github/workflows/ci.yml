@@ -1,0 +1,31 @@
+# Checks that need no FreeCAD, on every push and pull request: about a minute. The build with FreeCAD is build.yml.
+name: checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Dimensions and drawing match the parameters
+        run: python3 tools/report_dimensions.py --check
+      - name: Register of details
+        run: python3 tools/check_details.py
+      - name: Every tool answers -h
+        run: bash tools/check_help.sh
+      - name: No personal data
+        # the user and home folder of the runner are ordinary words ("runner"): only the generic paths and the commit authors are searched
+        run: env USER= HOME= bash tools/check_privacy.sh

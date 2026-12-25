@@ -1,0 +1,20 @@
+# Copyright (C) 2026 ErnstTechnik and the PET Bottle Cutter contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# PET Bottle Cutter -- start or stop the automatic regeneration: while it runs, saving a file of model/ or lib/ (or parameters.toml) regenerates the model.
+import importlib
+import os
+import sys
+
+REPO = ""            # only if this macro cannot find itself: the full path of the repository folder
+try:
+    _here = os.path.dirname(os.path.abspath(__file__))
+except NameError:
+    _here = ""
+_repo = REPO or (os.path.dirname(_here) if _here else "")
+if not _repo or not os.path.isfile(os.path.join(_repo, "model", "gui_regenerate.py")):
+    raise RuntimeError("PET Bottle Cutter macro: repository not found (looked in '%s'). Set REPO at the top of this macro." % _repo)
+if os.path.join(_repo, "model") not in sys.path:
+    sys.path.insert(0, os.path.join(_repo, "model"))
+import gui_regenerate
+importlib.reload(gui_regenerate)
+gui_regenerate.toggle_watch(_repo)

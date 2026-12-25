@@ -1,0 +1,353 @@
+# The mutations of tools/mutate.py. Each one breaks the model in a copy and names the check that must notice it.
+#   id      short name
+#   why     what is broken, in a line
+#   check   a regular expression for the name of the check (or, with expect = "REFUSED", for the message of the refusal)
+#   expect  FAIL (default), WARN, or REFUSED (the build stops with a clear message)
+#   set     parameters changed (section.key=value, a TOML value)
+#   tests   true: a mutation of the pure-Python plans (model/plan.py, lib/cadlib/pathplan.py, model/layout.py): the UNIT TESTS must fail, and `check` names the
+#           failing test (a regular expression); no model is built, it takes seconds
+#   part    the name of a part: it is built ALONE (tools/build_part.py), and the build must be refused with a message that matches `check`
+#   colours true: the model is exported (the colour step included) and the .FCStd is read back (colour_fcstd.py --verify), which must find a PROBLEM that matches `check`
+#   export  true: the model is also exported (without the pictures): the checks of the STL files are made there only
+#   patch   code replaced in the copy: [{file, old, new}]; `old` must occur exactly once
+
+# --- parameters pushed past what a check allows ------------------------------------------------------------------------------------
+[[mutation]]
+id = "ear-floor"
+why = "the cone of the ears so wide that too little floor is left under it"
+check = "Ear \\d keeps a floor under the countersink"
+set = ["hardware.m4_head_clearance=7.0"]
+
+[[mutation]]
+id = "top-straight-long"
+why = "the straight face of the top 14 mm long, and abrupt: it catches the bottle wall"
+check = "wall of a 70 mm bottle clears the tops and knobs"
+set = ["details.top.straight_len=14.0", "details.top.blend_end_y=0.0"]
+
+[[mutation]]
+id = "wall-clearance-tight"
+why = "a clearance of 0.6 mm asked between the bottle wall and the tops"
+check = "wall of a 70 mm bottle clears the tops and knobs"
+set = ["checks.min_wall_clearance=0.6"]
+
+[[mutation]]
+id = "pocket-base-short"
+why = "the pocket of the nuts under the base 4 mm deep for a 4.9 mm nut"
+check = "The base pocket .* is deep enough"
+set = ["base.nut_pocket_depth=4.0"]
+
+[[mutation]]
+id = "pocket-knob-short"
+why = "the pocket of the nut in the knob 4 mm deep"
+check = "The knob pocket .* is deep enough"
+set = ["knob.nut_pocket_depth=4.0"]
+
+[[mutation]]
+id = "pocket-top-short"
+why = "the pocket of the head of the pin in the top 4 mm deep for a 4.4 mm head"
+check = "The top pocket .* is deep enough"
+set = ["top.pin_head_pocket_depth=4.0"]
+
+[[mutation]]
+id = "blade-loose"
+why = "a recess of 0.5 mm for a blade of 0.46 mm: it rattles"
+check = "The blade is loose in its recess"
+set = ["blade.recess_depth=0.5"]
+
+[[mutation]]
+id = "blade-hardly-pinched"
+why = "a recess of 0.45 mm (three layers): the blade is pinched by 0.01 mm"
+check = "The blade is hardly pinched"
+expect = "WARN"
+set = ["blade.recess_depth=0.45"]
+
+[[mutation]]
+id = "recess-not-layers"
+why = "a recess of 0.4 mm, which is not a whole number of layers of 0.15 mm"
+check = "The recess of the blade is a whole number of layers"
+set = ["blade.recess_depth=0.4"]
+
+[[mutation]]
+id = "text-thin-stroke"
+why = "the maker text in the regular font: the stem is thinner than the nozzle"
+check = "Engraved stroke of the maker text of the base"
+set = ["details.base.mark_font=\"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf\""]
+
+[[mutation]]
+id = "stl-coarse"
+why = "an STL meshed so coarsely that its volume is off"
+check = "STL of .* is a closed solid of the right volume"
+export = true
+set = ["release.stl_linear_deflection=3.0"]
+
+[[mutation]]
+id = "base-asymmetric"
+why = "pin holes on one side only: the base is no longer symmetric"
+check = "Base is not symmetric about the line of the axes"
+expect = "WARN"
+set = ["details.base.pin_holes_both_sides=false"]
+
+[[mutation]]
+id = "coin-projection"
+why = "a coin that must be held over 95 % of its diameter"
+check = "held over at least"
+set = ["checks.coin_min_projection=0.95"]
+
+[[mutation]]
+id = "coin-quadrant"
+why = "a coin that must have 80 degrees of support in each quadrant"
+check = "degrees of support in each quadrant"
+set = ["checks.coin_min_quadrant=80.0"]
+
+[[mutation]]
+id = "ramp-for-a-big-bottle"
+why = "a ramp sized for a 100 mm bottle: the edge of a 70 mm bottle, which goes down faster, meets it"
+check = "Bottle wall \\(70 mm bottle\\) never touches Spacer_C beyond the blade"
+set = ["details.spacer.ramp_bottle_diameter=100.0"]
+
+[[mutation]]
+id = "ramp-off"
+why = "no ramp: the edge of the bottle dips into the spacer"
+check = "dips into Spacer"
+expect = "WARN"
+set = ["details.spacer.ramp_enabled=false"]
+
+[[mutation]]
+id = "riser-too-thin"
+why = "a riser of 1 mm, under the least that prints"
+check = "riser.height"
+expect = "REFUSED"
+set = ["riser.height=1.0"]
+
+# --- the generator broken, not the parameters ----------------------------------------------------------------------------------------
+[[mutation]]
+id = "ears-not-rounded"
+why = "the fillets of the ears left out of the base"
+check = "Ear \\d is rounded"
+patch = [{ file = "model/parts/base.py", old = "        body = round_lugs(p, lay, body)", new = "        pass" }]
+
+[[mutation]]
+id = "ear-too-tall"
+why = "the lugs one millimetre too tall: the fillets of their top are no longer found where they are asked"
+check = "no edge found for the fillets of the ears"
+expect = "REFUSED"
+patch = [{ file = "model/parts/base.py", old = "solids.extend(_lug(p, lay, cx, centre, -t, top + t))", new = "solids.extend(_lug(p, lay, cx, centre, -t, top + t + 1.0))" }]
+
+[[mutation]]
+id = "knob-not-rounded"
+why = "the fillet of the top of the knob left out"
+check = "Knob_C top is rounded"
+patch = [{ file = "model/parts/knob.py", old = "    body = round_top(p, lay, body, which)", new = "    pass" }]
+
+[[mutation]]
+id = "base-text-missing"
+why = "the maker text not engraved on the base"
+check = "The base carries its maker text"
+patch = [{ file = "model/parts/base.py", old = "        letters.extend(mark_cutters(p, lay, body))", new = "        pass" }]
+
+[[mutation]]
+id = "coin-label-missing"
+why = "the label of the coin not engraved"
+check = "Each coin recess carries its label"
+patch = [{ file = "model/parts/base.py", old = "    if d.coin_label_enabled if with_coin_label is None else with_coin_label:", new = "    if False:" }]
+
+[[mutation]]
+id = "top-arrow-missing"
+why = "the arrow not engraved on the tops"
+check = "carries its arrow on the upper face"
+patch = [{ file = "model/parts/top.py", old = "    if dt.arrow_enabled if with_arrow is None else with_arrow:", new = "    if False:" }]
+
+[[mutation]]
+id = "blade-pocket-shifted"
+why = "the rear wall of the pocket of the blade 0.3 mm too far"
+check = "the blade sits in its pocket with the play asked"
+patch = [{ file = "model/parts/spacer.py", old = "y_seat = -(p.blade.edge_y + p.blade.width + dt.positive", new = "y_seat = -(0.3 + p.blade.edge_y + p.blade.width + dt.positive" }]
+
+[[mutation]]
+id = "blade-bevel-flipped"
+why = "the bevel of the blade ground on the wrong face"
+check = "Blade: the edge lies on"
+patch = [{ file = "model/assembly.py", old = '        if side == "upper":      # the upper face slopes', new = '        if side != "upper":      # the upper face slopes' }]
+
+[[mutation]]
+id = "riser-no-shaft-holes"
+why = "the riser without the holes of the axes and of the pins"
+check = "Riser has a hole of"
+patch = [{ file = "model/parts/riser.py", old = "    through = base_part.axis_hole_centres(p, lay) + base_part.pin_hole_centres(p, lay)", new = "    through = []" }]
+
+[[mutation]]
+id = "riser-wrong-height"
+why = "the riser 10 percent too short"
+check = "Riser is under the base"
+patch = [{ file = "model/parts/riser.py", old = "    plate = face.extrude(V(0, 0, -h))", new = "    plate = face.extrude(V(0, 0, -0.9 * h))" }]
+
+[[mutation]]
+id = "riser-wrong-outline"
+why = "the riser 2 percent too large all round"
+check = "Riser has the outline of the base"
+patch = [{ file = "model/parts/riser.py", old = "    face = Part.Face(outer)", new = "    import FreeCAD as _F; _m = _F.Matrix(); _m.scale(1.02, 1.02, 1.0); face = Part.Face(outer.transformGeometry(_m))" }]
+
+# --- the unit tests, on the pure-Python plans -------------------------------------------------------------------------------------------
+[[mutation]]
+id = "unit-ear-angle"
+why = "the ears placed with the cosine where the sine goes"
+check = "test_centres"
+tests = true
+patch = [{ file = "model/plan.py", old = "side * reach * math.sin(angle)", new = "side * reach * math.cos(angle)" }]
+
+[[mutation]]
+id = "unit-countersink-depth"
+why = "the depth of the cone twice too big"
+check = "test_the_present_values"
+tests = true
+patch = [{ file = "model/plan.py", old = "return hole, top, (top - hole) / 2.0 / math.tan", new = "return hole, top, (top - hole) / math.tan" }]
+
+[[mutation]]
+id = "unit-riser-least-height"
+why = "a riser of exactly the least height refused"
+check = "test_heights"
+tests = true
+patch = [{ file = "model/plan.py", old = "    if height < height_min:", new = "    if height <= height_min:" }]
+
+[[mutation]]
+id = "unit-riser-below-least"
+why = "a riser below the least height let through"
+check = "test_between_zero_and_the_least_is_refused"
+tests = true
+patch = [{ file = "model/plan.py", old = "    if height < height_min:", new = "    if height < height_min - 5:" }]
+
+[[mutation]]
+id = "unit-screw-length"
+why = "the riser forgotten in the length of the screws"
+check = "test_screw_length"
+tests = true
+patch = [{ file = "model/plan.py", old = "    return ear_thickness + riser + wood", new = "    return ear_thickness + wood" }]
+
+[[mutation]]
+id = "unit-flank-band"
+why = "the text band starting at the underside, with no margin"
+check = "test_the_flank_band"
+tests = true
+patch = [{ file = "model/plan.py", old = "    return -base_thickness + margin, ring_top - margin", new = "    return -base_thickness, ring_top - margin" }]
+
+[[mutation]]
+id = "unit-pins-one-side"
+why = "pins on one side only whatever is asked"
+check = "test_pins_on_both_sides"
+tests = true
+patch = [{ file = "model/plan.py", old = "    ys = [pin_offset_y, -pin_offset_y] if both_sides else [pin_offset_y]", new = "    ys = [pin_offset_y]" }]
+
+[[mutation]]
+id = "unit-text-not-centred"
+why = "the text starting at the beginning of the wall instead of being centred"
+check = "test_centred"
+tests = true
+patch = [{ file = "lib/cadlib/pathplan.py", old = "    pos = (length - used) / 2.0\n", new = "    pos = 0.0\n" }]
+
+[[mutation]]
+id = "unit-text-too-long-accepted"
+why = "a text longer than its wall let through"
+check = "test_too_long"
+tests = true
+patch = [{ file = "lib/cadlib/pathplan.py", old = "    if used > length + 1e-9:", new = "    if used > length * 3:" }]
+
+[[mutation]]
+id = "unit-stretch-margins"
+why = "the margin also kept at the ends of the path"
+check = "test_margins_only_at_the_corners"
+tests = true
+patch = [{ file = "lib/cadlib/pathplan.py", old = "return [(a + (margin if a > 0 else 0.0), b - (margin if b < length else 0.0)) for a, b in zip(cuts, cuts[1:])]", new = "return [(a + margin, b - margin) for a, b in zip(cuts, cuts[1:])]" }]
+
+[[mutation]]
+id = "unit-back-direction"
+why = "the back read left to right instead of right to left"
+check = "test_back_reads_right_to_left"
+tests = true
+patch = [{ file = "lib/cadlib/pathplan.py", old = "    if side == \"+Y\":\n        path.reverse()                                           # read from the back: X decreasing", new = "" }]
+
+[[mutation]]
+id = "unit-path-clamp"
+why = "a point beyond the end of the path not held at the end"
+check = "test_length_and_point"
+tests = true
+patch = [{ file = "lib/cadlib/pathplan.py", old = "        dist = min(max(dist, 0.0), self.length)\n        k = max(", new = "        k = max(" }]
+
+[[mutation]]
+id = "unit-slot-width"
+why = "the slot taken as the distance between the axes"
+check = "test_the_slot"
+tests = true
+patch = [{ file = "model/layout.py", old = "self.slot_width = self.axis_distance - p.rollers.diameter", new = "self.slot_width = self.axis_distance" }]
+
+[[mutation]]
+id = "unit-coin-catalogue"
+why = "the coin recess without its clearance"
+check = "test_the_coin_comes_from_the_catalogue"
+tests = true
+patch = [{ file = "model/layout.py", old = "self.coin_diameter = self.coin.diameter + p.base.coin_clearance", new = "self.coin_diameter = self.coin.diameter" }]
+
+[[mutation]]
+id = "unit-judge-notices-too-much"
+why = "the mutation tool counting a check that already failed"
+check = "test_a_check_that_already_failed_does_not_count"
+tests = true
+patch = [{ file = "tools/mutate.py", old = "baseline.get(n) != expect]", new = "True]" }]
+
+# --- the build of a part alone: what it declares ---------------------------------------------------------------------------------------
+[[mutation]]
+id = "part-undeclared-piece"
+why = "the top declared without the piece of the texts it reads: a change of it would not rebuild the top"
+check = "does not declare"
+part = "Top_C"
+patch = [{ file = "model/part_deps.toml", old = "[part.Top_C]\npieces = [\"base\", \"blade\", \"checks\", \"coins\", \"details.text\", ", new = "[part.Top_C]\npieces = [\"base\", \"blade\", \"checks\", \"coins\", " }]
+
+[[mutation]]
+id = "part-undeclared-hardware"
+why = "the stop disc declared without the piece of the hardware"
+check = "does not declare"
+part = "StopDisc"
+patch = [{ file = "model/part_deps.toml", old = "[part.StopDisc]\npieces = [\"base\", \"blade\", \"checks\", \"coins\", \"hardware\", ", new = "[part.StopDisc]\npieces = [\"base\", \"blade\", \"checks\", \"coins\", " }]
+
+[[mutation]]
+id = "unit-signature-ignores-values"
+why = "the signature of a part that ignores the values of the parameters it reads"
+check = "test_the_signature_follows_the_values_it_reads_only"
+tests = true
+patch = [{ file = "tools/build_part.py", old = '        h.update(("%s=%r\n" % (key, value_of(data, key))).encode())', new = "        pass" }]
+
+[[mutation]]
+id = "unit-details-not-split"
+why = "the sections of details kept in one piece"
+check = "test_a_section_is_a_piece_and_details_are_split"
+tests = true
+patch = [{ file = "tools/split_params.py", old = 'if section in ("details",) and isinstance(value, dict):', new = "if False:" }]
+
+# --- the colours of the .FCStd ------------------------------------------------------------------------------------------------------
+[[mutation]]
+id = "fcstd-no-colour"
+why = "the colour step leaving every object grey"
+check = "must be \\["
+colours = true
+patch = [{ file = "model/fc_colour.py", old = "        obj.ViewObject.ShapeColor = colours.colour_of(obj.Name)", new = "        pass" }]
+
+[[mutation]]
+id = "fcstd-no-table"
+why = "the table of the parameters not written to the .FCStd"
+check = "table of the parameters is missing"
+colours = true
+patch = [{ file = "model/fc_colour.py", old = 'sheet = doc.addObject("Spreadsheet::Sheet", "Parameters")', new = 'sheet = doc.addObject("Spreadsheet::Sheet", "Params")' }]
+
+[[mutation]]
+id = "unit-gui-warnings-not-silenced"
+why = "the FreeCAD interface started with its Qt warnings again: it can deadlock in its notification area"
+check = "test_the_interface_runs_with_qt_warnings_silenced"
+tests = true
+patch = [{ file = "tools/colour_fcstd.py", old = 'QT_LOGGING_RULES="*.warning=false"', new = 'QT_LOGGING_RULES=""' }]
+
+[[mutation]]
+id = "unit-riser-colour-lost"
+why = "the riser without a colour of its own: it takes the colour of the hardware again"
+check = "test_a_part_is_found_by_the_start_of_its_name"
+tests = true
+patch = [{ file = "model/colours.py", old = '"Riser": (0.62, 0.72, 0.66), ', new = "" }]
+

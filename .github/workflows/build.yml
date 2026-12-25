@@ -1,0 +1,83 @@
+# The model built and tested with FreeCAD on GitHub: every test, then every mutation; for a tag, the release with its package (tools/make_package.py).
+# A tag like v1.2.3 is a release; any other v* tag (v1.3.0-rc1) is a pre-release. Run by hand, or on a change of this file, to try it without a tag.
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+    branches: [main]
+    paths: [".github/workflows/build.yml", ".github/actions/freecad/action.yml"]
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: ./.github/actions/freecad
+      - name: Canary (does this FreeCAD still do what the model relies on?)
+        run: python3 tools/canary.py
+      - name: Configure
+        run: cmake --preset default -DFREECAD_CMD="$FREECAD_CMD" -DBC_RENDER=OFF
+      - name: All tests but the mutations
+        # USER is emptied: "runner" is an ordinary word. The generated figures are compared below, apart: another build of OpenCascade may round differently.
+        run: env USER= ctest --preset full -E docs_up_to_date
+      - name: Generated documentation up to date (warning only)
+        run: tools/gen_docs.sh --check || echo "::warning::docs/generated differs from what this FreeCAD draws"
+
+  mutations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: ./.github/actions/freecad
+      - name: Every check can fail
+        run: env USER= python3 tools/mutate.py --jobs "$(nproc)"
+
+  release:
+    needs: [tests, mutations]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write          # to create the release and attach the package
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: ./.github/actions/freecad
+      - name: The tag is the version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          case "$GITHUB_REF_NAME" in "v$(cat VERSION)"|"v$(cat VERSION)"-*) ;; *) echo "::error::tag $GITHUB_REF_NAME does not match VERSION $(cat VERSION)"; exit 1;; esac
+      - name: Build the parts and the package
+        run: env USER= python3 tools/make_package.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: |
+            out/package/*.zip
+            out/package/*.FCStd
+            out/package/build/report.json
+      - name: Create the release of the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=--prerelease
+          echo "$GITHUB_REF_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' && pre=
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag $pre --title "${GITHUB_REF_NAME#v}" --notes "Print the STL files of the ZIP as docs/Assembly.md says. The FreeCAD file shows the assembly."
+          gh release upload "$GITHUB_REF_NAME" out/package/pet-bottle-cutter-*.zip out/package/pet-bottle-cutter-*-assembly.FCStd --clobber

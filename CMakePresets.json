@@ -1,0 +1,45 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "default",
+      "displayName": "PET Bottle Cutter",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build"
+    }
+  ],
+  "buildPresets": [
+    { "name": "default", "configurePreset": "default" }
+  ],
+  "testPresets": [
+    {
+      "name": "unit",
+      "displayName": "Unit tests of the plans, no FreeCAD (a fraction of a second)",
+      "configurePreset": "default",
+      "output": { "outputOnFailure": true },
+      "filter": { "include": { "label": "unit" } }
+    },
+    {
+      "name": "fast",
+      "displayName": "Quick tests (about 60 s)",
+      "configurePreset": "default",
+      "output": { "outputOnFailure": true },
+      "filter": { "include": { "label": "fast" } }
+    },
+    {
+      "name": "full",
+      "displayName": "All tests but the mutations (about 5 min)",
+      "configurePreset": "default",
+      "output": { "outputOnFailure": true },
+      "filter": { "exclude": { "label": "mutation" } }
+    },
+    {
+      "name": "mutation",
+      "displayName": "Mutations: every check must be able to fail (about 12 min)",
+      "configurePreset": "default",
+      "output": { "outputOnFailure": true },
+      "filter": { "include": { "label": "mutation" } }
+    }
+  ]
+}
